@@ -1,5 +1,6 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { motion, useScroll, useTransform, useInView } from 'framer-motion';
+import data from './data.json';
 import {
   Scissors,
   Monitor,
@@ -9,6 +10,60 @@ import {
 } from 'lucide-react';
 
 const ease = [0.22, 1, 0.36, 1] as [number, number, number, number];
+
+const platformLabels: Record<string, string> = {
+  'windows-x64': 'Windows (x64)',
+  'windows-arm64': 'Windows (ARM64)',
+  'macos-silicon': 'macOS (Apple Silicon)',
+  'macos-intel': 'macOS (Intel)',
+  'linux-x64': 'Linux (x64)',
+};
+
+function DownloadModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        transition={{ duration: 0.25, ease }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative z-10 w-[min(500px,calc(100%-32px))] rounded-[20px] border border-line bg-white p-8 shadow-[0_32px_80px_rgba(0,0,0,0.12)]"
+      >
+        <button
+          onClick={onClose}
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-alice hover:text-ink"
+        >
+          &times;
+        </button>
+        <h3 className="mb-6 text-[20px] font-extrabold tracking-[-0.03em] text-ink">Download SwiftCut</h3>
+        <div className="flex flex-col gap-2">
+          {Object.entries(data.downloads).map(([key, url]) => (
+            <div key={key} className="flex items-center justify-between rounded-[12px] border border-line bg-alice/30 px-5 py-3">
+              <span className="text-[13px] font-semibold text-ink">{platformLabels[key] || key}</span>
+              {url ? (
+                <a
+                  href={url}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-tufts px-3 py-1.5 text-[12px] font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(62,142,222,0.3)]"
+                >
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download
+                </a>
+              ) : (
+                <span className="inline-flex items-center rounded-[8px] border border-line bg-white px-3 py-1.5 text-[12px] font-semibold text-muted">
+                  Coming Soon
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
 
 function AnimatedSection({
   children,
@@ -36,7 +91,7 @@ function AnimatedSection({
 }
 
 /* ─── Navigation (Floating pill) ─── */
-function Nav() {
+function Nav({ onDownload }: { onDownload: () => void }) {
   return (
     <div className="pointer-events-none fixed top-[18px] left-0 z-50 w-full">
       <motion.nav
@@ -46,19 +101,21 @@ function Nav() {
         className="pointer-events-auto mx-auto flex w-[min(1100px,calc(100%-30px))] items-center justify-between rounded-full border border-[#d2e3f1cc] bg-[rgba(255,255,255,0.78)] px-[18px] py-[10px] shadow-[0_10px_40px_rgba(40,90,130,0.08)] backdrop-blur-[22px]"
       >
         <a href="#" className="flex items-center gap-[9px] text-[17px] font-extrabold tracking-[-0.04em]">
-          <img src="/logo.png" alt="SwiftCut" className="h-[38px] w-[38px] rounded-[10px] object-cover" />
+          <img src={data.logo} alt="SwiftCut" className="h-[38px] w-[38px] rounded-[10px] object-cover" />
           SwiftCut
         </a>
 
         <div className="hidden items-center gap-7 text-[13px] font-semibold text-[#536579] md:flex">
-          <a href="#workflow" className="transition-colors duration-200 hover:text-tufts">Workflow</a>
-          <a href="#features" className="transition-colors duration-200 hover:text-tufts">Features</a>
+          <a href="#product" className="transition-colors duration-200 hover:text-tufts">QuickView</a>
+          <a href="#features" className="transition-colors duration-200 hover:text-tufts">Where to use</a>
           <a href="#formats" className="transition-colors duration-200 hover:text-tufts">Formats</a>
+          <a href="#why" className="transition-colors duration-200 hover:text-tufts">Why SwiftCut</a>
         </div>
 
         <a
           href="#download"
-          className="rounded-full bg-ink px-4 py-[10px] text-[13px] font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-tufts"
+          onClick={(e) => { e.preventDefault(); onDownload(); }}
+          className="rounded-full bg-ink px-5 py-[11px] text-[14px] font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-tufts"
         >
           Download
         </a>
@@ -68,7 +125,7 @@ function Nav() {
 }
 
 /* ─── Hero ─── */
-function Hero() {
+function Hero({ onDownload }: { onDownload: () => void }) {
   const { scrollYProgress } = useScroll();
   const heroOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0]);
   const heroY = useTransform(scrollYProgress, [0, 0.3], [0, -40]);
@@ -96,11 +153,34 @@ function Hero() {
             initial={{ opacity: 0, y: 25 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.35, ease }}
-            className="mx-auto max-w-[950px] font-extrabold leading-[1] tracking-[-0.075em]"
+            className="mx-auto font-extrabold leading-[1] tracking-[-0.075em]"
             style={{ fontSize: 'clamp(58px, 9vw, 118px)' }}
           >
-            The World's Fastest & User-Friendly<br />
-            <span className="text-tufts">Video Trimmer.</span>
+            <span className="text-ink">The World's</span><br />
+            <span className="text-tufts">Fastest</span> <span className="text-ink">&</span> <span className="text-tufts">User-Friendly</span><br />
+            <span className="relative inline-block"><span className="text-ink">Video Trimmer.</span>
+            <svg
+              className="absolute left-0 bottom-0 w-full h-[38%] pointer-events-none"
+              viewBox="0 0 400 60"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M4 42C40 52 100 56 200 52C300 48 360 40 396 36"
+                stroke="#3e8ede"
+                strokeWidth="5"
+                strokeLinecap="round"
+                opacity="0.22"
+              />
+              <path
+                d="M2 50C50 58 120 60 200 56C280 52 350 44 398 38"
+                stroke="#3e8ede"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                opacity="0.12"
+              />
+            </svg></span>
           </motion.h1>
 
           {/* Description */}
@@ -122,13 +202,14 @@ function Hero() {
           >
             <a
               href="#download"
+              onClick={(e) => { e.preventDefault(); onDownload(); }}
               className="inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-[14px] bg-tufts px-5 text-[14px] font-bold text-white shadow-[0_12px_30px_rgba(62,142,222,0.25)] transition-all duration-300 hover:-translate-y-[3px] hover:shadow-[0_18px_40px_rgba(62,142,222,0.32)]"
             >
               Download SwiftCut
               <span>&rarr;</span>
             </a>
             <a
-              href="#workflow"
+              href="#product"
               className="inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-[14px] border border-line bg-white px-5 text-[14px] font-bold text-ink transition-all duration-300 hover:-translate-y-[3px] hover:shadow-[0_20px_70px_rgba(62,142,222,0.09)]"
             >
               See how it works
@@ -148,7 +229,9 @@ function Hero() {
 
         {/* ── Product Mockup ── */}
         <AnimatedSection className="mt-[90px]" delay={0.3}>
-          <ProductMockup />
+          <div id="product" className="scroll-mt-[200px]">
+            <ProductMockup />
+          </div>
         </AnimatedSection>
       </div>
     </header>
@@ -222,7 +305,7 @@ function ProductMockup() {
               playsInline
               onClick={togglePlay}
             >
-              <source src="/video.mp4" type="video/mp4" />
+              <source src={data.video} type="video/mp4" />
             </video>
           </div>
         </motion.div>
@@ -334,12 +417,15 @@ function Workflow() {
 /* ─── Features ─── */
 function Features() {
   const features = [
-    { num: '01', title: 'Ultra-lightweight', desc: 'Designed around one task, so the interface stays fast, responsive and focused.' },
-    { num: '02', title: 'Precise trimming', desc: 'Control your start and end points with confidence using simple visual selection.' },
-    { num: '03', title: 'Visual preview', desc: "See exactly what you're cutting before you export the final clip." },
-    { num: '04', title: 'Fast export', desc: 'Finish the cut and move on. No unnecessary editing pipeline standing between you and the result.' },
-    { num: '05', title: 'Local processing', desc: 'Your videos stay on your machine. No need to upload your footage to a cloud editor.' },
-    { num: '06', title: 'No timeline', desc: "Cutting a video shouldn't require learning a professional editing interface." },
+    { num: '01', title: 'Clip a Podcast Moment', desc: 'Pull a funny, valuable, or viral moment from a long podcast recording.' },
+    { num: '02', title: 'Cut a Stream Highlight', desc: 'Extract a clutch, funny moment, reaction, or memorable part from a livestream.' },
+    { num: '03', title: 'Make a Reel from a Long Video', desc: 'Quickly grab the exact section needed for an Instagram Reel, TikTok, or Short.' },
+    { num: '04', title: 'Clip Gaming Moments', desc: 'Cut a kill, win, fail, rage, reaction, or funny moment from a long recording.' },
+    { num: '05', title: 'Cut Screen-Recorded Tutorials', desc: 'Remove setup time, mistakes, loading screens, and unnecessary sections.' },
+    { num: '06', title: 'Trim Reaction Videos', desc: 'Keep the actual reaction while removing setup and dead time.' },
+    { num: '07', title: 'Cut a Meme Moment', desc: 'Extract a few seconds from a video to turn into a meme or reaction clip.' },
+    { num: '08', title: 'Cut an Anime Fight', desc: 'Isolate a favorite battle or action sequence from an episode.' },
+    { num: '09', title: 'Cut Multiple Clips', desc: 'Turn different moments from one long recording into separate clips with names.' },
   ];
 
   return (
@@ -347,15 +433,14 @@ function Features() {
       <div className="mx-auto w-[min(1180px,calc(100%-40px))]">
         <AnimatedSection>
           <div className="inline-flex items-center gap-2 rounded-full border border-alice-border bg-alice px-[11px] py-[7px] text-[12px] font-bold uppercase tracking-[0.04em] text-tufts">
-            Everything you need
+            Where to use
           </div>
           <h2
             className="mt-[22px] max-w-[760px] font-extrabold leading-[0.98] tracking-[-0.055em] max-sm:leading-[1]"
             style={{ fontSize: 'clamp(42px, 6vw, 76px)' }}
           >
-            Focused tools.
-            <br />
-            Zero clutter.
+            One tool.<br />
+            <span className="text-tufts">Endless moments.</span>
           </h2>
           <p className="mt-6 max-w-[620px] text-[18px] leading-[1.7] text-muted">
             SwiftCut isn't trying to replace a full video editor.
@@ -389,7 +474,7 @@ function Formats() {
     { label: 'MP4', sub: 'Video format' },
     { label: 'MOV', sub: 'Video format' },
     { label: 'MKV', sub: 'Video format' },
-    { label: 'AVI', sub: 'Video format' },
+    { label: 'WEBM', sub: 'Video format' },
   ];
 
   return (
@@ -487,32 +572,35 @@ function WhySwiftCut() {
   ];
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-alice to-white py-24 md:py-32">
+    <section id="why" className="relative overflow-hidden bg-gradient-to-b from-alice to-white py-[160px] max-sm:py-[100px]">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(119,181,254,0.06),transparent)]" />
-      <div className="relative mx-auto max-w-6xl px-6 lg:px-8">
+      <div className="relative mx-auto w-[min(1180px,calc(100%-40px))]">
         <AnimatedSection className="text-center">
-          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-alice-border bg-alice px-[11px] py-[7px] text-[12px] font-bold uppercase tracking-[0.04em] text-tufts">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-alice-border bg-alice px-[11px] py-[7px] text-[12px] font-bold uppercase tracking-[0.04em] text-tufts">
             Why SwiftCut
-          </span>
-          <h2 className="font-display mt-4 text-3xl font-bold tracking-tight text-ink sm:text-4xl md:text-5xl">
+          </div>
+          <h2
+            className="font-extrabold leading-[0.92] tracking-[-0.065em]"
+            style={{ fontSize: 'clamp(48px, 8vw, 96px)' }}
+          >
             Less editing.{' '}
             <span className="text-tufts">More doing.</span>
           </h2>
         </AnimatedSection>
 
-        <AnimatedSection className="mx-auto mt-14 grid max-w-2xl gap-6 sm:grid-cols-2">
-          <div className="rounded-2xl border border-tufts/15 bg-white p-7 shadow-[0_4px_20px_-4px_rgba(62,142,222,0.08)]">
-            <div className="mb-5 flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-tufts text-white">
-                <Scissors className="h-4 w-4" />
+        <AnimatedSection className="mx-auto mt-[70px] grid max-w-[960px] gap-5 sm:grid-cols-2">
+          <div className="rounded-[24px] border border-tufts/15 bg-white p-8 shadow-[0_8px_40px_-4px_rgba(62,142,222,0.1)]">
+            <div className="mb-6 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-tufts text-white">
+                <Scissors className="h-5 w-5" />
               </div>
-              <span className="font-display text-sm font-semibold text-ink">SwiftCut</span>
+              <span className="text-[16px] font-bold tracking-[-0.02em] text-ink">SwiftCut</span>
             </div>
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {swiftcut.map((item) => (
-                <li key={item} className="flex items-center gap-3 text-sm text-ink/70">
-                  <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-tufts/10">
-                    <Check className="h-3 w-3 text-tufts" strokeWidth={3} />
+                <li key={item} className="flex items-center gap-3 text-[15px] text-ink/70">
+                  <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-tufts/10">
+                    <Check className="h-3.5 w-3.5 text-tufts" strokeWidth={3} />
                   </div>
                   {item}
                 </li>
@@ -520,18 +608,18 @@ function WhySwiftCut() {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-line bg-[#fbfdff] p-7">
-            <div className="mb-5 flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-200 text-muted">
-                <Monitor className="h-4 w-4" />
+          <div className="rounded-[24px] border border-line bg-[#fbfdff] p-8">
+            <div className="mb-6 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-slate-200 text-muted">
+                <Monitor className="h-5 w-5" />
               </div>
-              <span className="font-display text-sm font-semibold text-muted">Traditional Editors</span>
+              <span className="text-[16px] font-bold tracking-[-0.02em] text-muted">Traditional Editors</span>
             </div>
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {editors.map((item) => (
-                <li key={item} className="flex items-center gap-3 text-sm text-muted/70">
-                  <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-slate-100">
-                    <Minus className="h-3 w-3 text-muted" strokeWidth={3} />
+                <li key={item} className="flex items-center gap-3 text-[15px] text-muted/70">
+                  <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-100">
+                    <Minus className="h-3.5 w-3.5 text-muted" strokeWidth={3} />
                   </div>
                   {item}
                 </li>
@@ -571,7 +659,7 @@ function Tagline() {
 }
 
 /* ─── Final CTA ─── */
-function FinalCTA() {
+function FinalCTA({ onDownload }: { onDownload: () => void }) {
   return (
     <section id="download" className="py-[170px] text-center max-sm:py-[110px]">
       <div className="mx-auto w-[min(1180px,calc(100%-40px))]">
@@ -592,7 +680,8 @@ function FinalCTA() {
             editor is simply too much.
           </p>
           <a
-            href="#"
+            href="#download"
+            onClick={(e) => { e.preventDefault(); onDownload(); }}
             className="mt-8 inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-[14px] bg-tufts px-5 text-[14px] font-bold text-white shadow-[0_12px_30px_rgba(62,142,222,0.25)] transition-all duration-300 hover:-translate-y-[3px] hover:shadow-[0_18px_40px_rgba(62,142,222,0.32)]"
           >
             Download SwiftCut
@@ -610,7 +699,7 @@ function Footer() {
     <footer className="border-t border-line py-[35px]">
       <div className="mx-auto flex w-[min(1180px,calc(100%-40px))] flex-col items-center justify-between gap-5 sm:flex-row">
         <div className="flex items-center gap-[9px] text-[17px] font-extrabold tracking-[-0.04em]">
-          <img src="/logo.png" alt="SwiftCut" className="h-[38px] w-[38px] rounded-[10px] object-cover" />
+          <img src={data.logo} alt="SwiftCut" className="h-[38px] w-[38px] rounded-[10px] object-cover" />
           SwiftCut
         </div>
         <div className="text-[12px] text-[#8b99a8]">Trim videos. Nothing else.</div>
@@ -626,10 +715,13 @@ function Footer() {
 
 /* ─── App ─── */
 export default function App() {
+  const [downloadOpen, setDownloadOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-white text-ink antialiased">
-      <Nav />
-      <Hero />
+      <DownloadModal open={downloadOpen} onClose={() => setDownloadOpen(false)} />
+      <Nav onDownload={() => setDownloadOpen(true)} />
+      <Hero onDownload={() => setDownloadOpen(true)} />
       <Statement />
       <Workflow />
       <Features />
@@ -637,7 +729,7 @@ export default function App() {
       <Privacy />
       <WhySwiftCut />
       <Tagline />
-      <FinalCTA />
+      <FinalCTA onDownload={() => setDownloadOpen(true)} />
       <Footer />
     </div>
   );

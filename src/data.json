@@ -1,0 +1,11 @@
+{
+  "logo": "/logo.png",
+  "video": "/video.mp4",
+  "downloads": {
+    "windows-x64": "https://github.com/im-muhammadumair/swiftCut-website/releases/download/v1.0.0/SwiftCut-windwos-Setup.exe",
+    "windows-arm64": "",
+    "macos-silicon": "",
+    "macos-intel": "",
+    "linux-x64": ""
+  }
+}
