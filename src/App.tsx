@@ -562,6 +562,9 @@ function WhySwiftCut() {
     'Instant export',
     'Local processing',
     'Focused workspace',
+    'Export Multiple videos at same time',
+    'One-click equal video splitting',
+    'Low CPU & RAM usage',
   ];
   const editors = [
     'Bloated timelines',
@@ -569,6 +572,9 @@ function WhySwiftCut() {
     'Slow rendering',
     'Cloud dependency',
     'Complex interfaces',
+    'Export One video at a time',
+    'Manual equal splitting',
+    'High CPU & RAM usage',
   ];
 
   return (
